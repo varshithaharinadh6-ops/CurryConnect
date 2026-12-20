@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17251c">
+  <title>CurryConnect | Find your favourite curry</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f6f7f2;
+      color: #202820;
+    }
+    header {
+      background: #17251c;
+      color: white;
+      padding: 22px 18px;
+    }
+    .brand { font-size: 25px; font-weight: bold; }
+    .brand span { color: #a9dc83; }
+    header p { color: #d2dfd3; margin-bottom: 0; }
+    main { max-width: 760px; margin: auto; padding: 18px; }
+    .notice {
+      background: #fff3d7;
+      border: 1px solid #f0d99f;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    h2 { margin-top: 24px; }
+    input, select {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #d5dbd3;
+      border-radius: 9px;
+      background: white;
+      font-size: 15px;
+      margin: 7px 0;
+    }
+    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .shop {
+      background: white;
+      border: 1px solid #e5e9e2;
+      border-radius: 13px;
+      padding: 16px;
+      margin: 12px 0;
+      box-shadow: 0 2px 8px #00000008;
+    }
+    .shop h3 { margin: 0 0 5px; }
+    .muted { color: #697469; font-size: 13px; }
+    .curry {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0;
+      border-top: 1px solid #edf0eb;
+    }
+    .price { font-weight: bold; }
+    .available { color: #26733c; font-size: 13px; }
+    .limited { color: #a5680c; font-size: 13px; }
+    .sold { color: #b33b36; font-size: 13px; }
+    .tag {
+      display: inline-block;
+      background: #edf5e9;
+      color: #35633c;
+      padding: 5px 8px;
+      border-radius: 20px;
+      font-size: 11px;
+      margin-top: 8px;
+    }
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #788078;
+      font-size: 12px;
+    }
+    .empty { text-align: center; padding: 25px; color: #697469; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🍛 Curry<span>Connect</span></div>
+    <p>Find today's curry. Check prices. Save time.</p>
+  </header>
+
+  <main>
+    <div class="notice">
+      <strong>Prototype preview:</strong> These are sample shop listings
+      and sample stock figures. Availability has not been verified.
+    </div>
+
+    <h2>Find your curry</h2>
+    <input id="search" type="search"
+      placeholder="Search curry or shop name..."
+      oninput="renderShops()">
+
+    <div class="filters">
+      <select id="category" onchange="renderShops()">
+        <option value="all">All curries</option>
+        <option value="veg">Veg</option>
+        <option value="nonveg">Non-veg</option>
+      </select>
+      <select id="availability" onchange="renderShops()">
+        <option value="all">Any availability</option>
+        <option value="available">Available</option>
+        <option value="limited">Limited</option>
+        <option value="sold">Sold out</option>
+      </select>
+    </div>
+
+    <h2>Nearby sample listings</h2>
+    <div id="shopList"></div>
+  </main>
+
+  <footer>
+    CurryConnect · Built for the Gudlavalleru student community
+    <br>Demo data only · Not connected to live shop inventory
+  </footer>
+
+  <script>
+    const curries = [
+      {
+        shop: "Sample Food Point",
+        distance: "Sample listing",
+        items: [
+          { name: "Chicken Curry", type: "nonveg", price: 80, qty: 12 },
+          { name: "Dal Fry", type: "veg", price: 40, qty: 8 }
+        ]
+      },
+      {
+        shop: "Sample Andhra Meals",
+        distance: "Sample listing",
+        items: [
+          { name: "Paneer Curry", type: "veg", price: 60, qty: 3 },
+          { name: "Egg Curry", type: "nonveg", price: 50, qty: 0 }
+        ]
+      },
+      {
+        shop: "Sample Curry House",
+        distance: "Sample listing",
+        items: [
+          { name: "Fish Curry", type: "nonveg", price: 90, qty: 5 },
+          { name: "Mixed Vegetable Curry", type: "veg", price: 45, qty: 10 }
+        ]
+      }
+    ];
+
+    function status(qty) {
+      if (qty === 0) return ["Sold out", "sold"];
+      if (qty <= 3) return ["Limited", "limited"];
+      return ["Available", "available"];
+    }
+
+    function renderShops() {
+      const search = document.getElementById("search").value.toLowerCase();
+      const category = document.getElementById("category").value;
+      const availability = document.getElementById("availability").value;
+
+      const results = curries.map(shop => ({
+        ...shop,
+        items: shop.items.filter(item => {
+          const matchText =
+            item.name.toLowerCase().includes(search) ||
+            shop.shop.toLowerCase().includes(search);
+          const matchCategory = category === "all" || item.type === category;
+          const matchAvailability =
+            availability === "all" || status(item.qty)[1] === availability;
+          return matchText && matchCategory && matchAvailability;
+        })
+      })).filter(shop => shop.items.length > 0);
+
+      const list = document.getElementById("shopList");
+
+      if (!results.length) {
+        list.innerHTML = '<div class="empty">No matching curries found.</div>';
+        return;
+      }
+
+      list.innerHTML = results.map(shop => `
+        <section class="shop">
+          <h3>${shop.shop}</h3>
+          <div class="muted">${shop.distance}</div>
+          <span class="tag">Sample data · Not verified</span>
+          ${shop.items.map(item => {
+            const [label, css] = status(item.qty);
+            return `
+              <div class="curry">
+                <div>
+                  <strong>${item.name}</strong>
+                  <div class="${css}">${label} · Sample quantity: ${item.qty}</div>
+                </div>
+                <div class="price">₹${item.price}</div>
+              </div>
+            `;
+          }).join("")}
+        </section>
+      `).join("");
+    }
+
+    renderShops();
+  </script>
+</body>
+</html>
